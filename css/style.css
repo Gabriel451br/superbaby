@@ -1,13 +1,15 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fff8f5, #1d1418);
-  --card: light-dark(#ffffff, #2a1d23);
-  --ink: light-dark(#2d1b26, #f7e9ee);
-  --soft: light-dark(#7b6370, #c4a9b5);
-  --line: light-dark(#f1dfe3, #3d2a33);
+  --bg: light-dark(#fff8f5, #141013);
+  --card: light-dark(#ffffff, #221a1f);
+  --ink: light-dark(#2d1b26, #ffffff);
+  --soft: light-dark(#7b6370, #d9c7cf);
+  --line: light-dark(#f1dfe3, #3e3038);
   --rose: #d9486a;
-  --rose-2: light-dark(#ffe3ea, #4a2232);
-  --plum: light-dark(#5b2a4c, #f2b8cf);
+  --rose-ink: light-dark(#c73a5c, #ff9fb6);
+  --rose-2: light-dark(#ffe3ea, #45202f);
+  --plum: light-dark(#5b2a4c, #ffc9da);
+  --hero: light-dark(#5b2a4c, #3a1b33);
   --sun: #ffc23d;
   --sun-2: light-dark(#fff2cc, #4a3a14);
   --mint: light-dark(#1f8a6b, #6fd6b3);
@@ -67,8 +69,9 @@ main { max-width: 860px; margin: 0 auto; padding: 16px; outline: none; }
   gap: 3px; font-size: 12px; font-weight: 700; color: var(--soft);
 }
 .tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.tabs button[aria-current=page] { color: var(--rose); }
+.tabs button[aria-current=page] { color: var(--rose-ink); }
 .tabs button[aria-current=page] svg { fill: var(--rose-2); }
+.tabs button[aria-current=page] { font-weight: 800; }
 
 /* Cartões */
 .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; border: 1px solid var(--line); }
@@ -81,7 +84,7 @@ main { max-width: 860px; margin: 0 auto; padding: 16px; outline: none; }
 
 /* Herói */
 .hero {
-  background: var(--plum); color: light-dark(#fff, #2d1b26); border-radius: 24px; padding: 20px; margin-bottom: 14px;
+  background: var(--hero); color: #fff; border-radius: 24px; padding: 20px; margin-bottom: 14px;
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center;
 }
 .hero .photo {
@@ -90,7 +93,7 @@ main { max-width: 860px; margin: 0 auto; padding: 16px; outline: none; }
 }
 .hero h1 { margin-bottom: 4px; }
 .hero .age { font-size: 18px; font-weight: 700; color: var(--sun); }
-.hero .phase { margin-top: 8px; font-size: 15px; opacity: .9; }
+.hero .phase { margin-top: 8px; font-size: 15px; color: #f3e4ea; }
 
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
 .stat b { display: block; font-size: 26px; font-weight: 800; line-height: 1.1; }
@@ -103,7 +106,7 @@ main { max-width: 860px; margin: 0 auto; padding: 16px; outline: none; }
   font-weight: 800; display: inline-flex; align-items: center; gap: 6px; justify-content: center;
 }
 .btn.ghost { background: var(--rose-2); color: var(--plum); }
-.btn.plain { background: none; color: var(--rose); padding-inline: 8px; }
+.btn.plain { background: none; color: var(--rose-ink); padding-inline: 8px; }
 .btn.small { min-height: 36px; padding: 6px 12px; font-size: 14px; }
 .btn.danger { background: var(--red-2); color: var(--red); }
 .btn.block { width: 100%; }
@@ -119,7 +122,7 @@ main { max-width: 860px; margin: 0 auto; padding: 16px; outline: none; }
 .tag.ok { background: var(--mint-2); color: var(--mint); }
 .tag.late { background: var(--red-2); color: var(--red); }
 .tag.soon { background: var(--sun-2); color: light-dark(#8a5b00, #ffd77a); }
-.tag.rose { background: var(--rose-2); color: var(--rose); }
+.tag.rose { background: var(--rose-2); color: var(--rose-ink); }
 
 /* Checkbox redondo */
 .check {
@@ -132,7 +135,7 @@ main { max-width: 860px; margin: 0 auto; padding: 16px; outline: none; }
 /* Segmentos e chips */
 .seg { display: flex; gap: 6px; background: var(--rose-2); padding: 4px; border-radius: 999px; margin-bottom: 14px; }
 .seg button { flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: none; font-weight: 800; color: var(--plum); }
-.seg button[aria-pressed=true] { background: var(--card); color: var(--rose); box-shadow: 0 1px 4px #0002; }
+.seg button[aria-pressed=true] { background: var(--card); color: var(--rose-ink); box-shadow: 0 1px 4px #0002; }
 
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x proximity; scrollbar-width: thin; }
 .chips button {
@@ -145,7 +148,7 @@ main { max-width: 860px; margin: 0 auto; padding: 16px; outline: none; }
 .chips button.now:not([aria-pressed=true]) { border-color: var(--sun); }
 
 /* Fase */
-.phase-head { background: var(--rose); color: #fff; border-radius: 24px; padding: 20px; margin-bottom: 14px; }
+.phase-head { background: light-dark(var(--rose), #a8304f); color: #fff; border-radius: 24px; padding: 20px; margin-bottom: 14px; }
 .phase-head h1 { margin-bottom: 2px; }
 .phase-head .range { font-weight: 700; color: #ffe3ea; margin-bottom: 10px; }
 .progress { height: 12px; background: #fff4; border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
@@ -194,18 +197,18 @@ textarea { min-height: 80px; resize: vertical; }
 input:focus, select:focus, textarea:focus { border-color: var(--rose); outline: none; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
 .photo-pick { display: flex; gap: 12px; align-items: center; }
-.photo-pick .avatar { width: 72px; height: 72px; background-color: var(--rose-2); border-color: var(--rose); color: var(--rose); }
+.photo-pick .avatar { width: 72px; height: 72px; background-color: var(--rose-2); border-color: var(--rose); color: var(--rose-ink); }
 
 #toast {
   position: fixed; left: 50%; bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom) + 14px); transform: translateX(-50%) translateY(20px);
-  background: var(--plum); color: light-dark(#fff, #2d1b26); padding: 10px 18px; border-radius: 999px; font-weight: 700;
+  background: light-dark(#5b2a4c, #ffe3ea); color: light-dark(#fff, #2d1b26); padding: 10px 18px; border-radius: 999px; font-weight: 700;
   opacity: 0; pointer-events: none; transition: .25s; z-index: 20; max-width: calc(100vw - 32px); text-align: center;
 }
 #toast.show { opacity: 1; transform: translateX(-50%); }
 
 /* Timer */
 .timer { text-align: center; }
-.timer .clock { font-size: 64px; font-weight: 800; color: var(--rose); line-height: 1; margin: 10px 0; font-variant-numeric: tabular-nums; }
+.timer .clock { font-size: 64px; font-weight: 800; color: var(--rose-ink); line-height: 1; margin: 10px 0; font-variant-numeric: tabular-nums; }
 .timer .step { font-size: 14px; color: var(--soft); font-weight: 700; }
 
 .empty { text-align: center; padding: 24px 10px; color: var(--soft); }

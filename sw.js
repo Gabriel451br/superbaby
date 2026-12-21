@@ -1,5 +1,5 @@
 /* Service worker: deixa o app funcionando offline. */
-const CACHE = 'superbaby-v2';
+const CACHE = 'superbaby-v3';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/store.js', 'js/sync.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
