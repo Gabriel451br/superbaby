@@ -1,6 +1,6 @@
 /* Service worker: deixa o app funcionando offline. */
-const CACHE = 'superbaby-v1';
-const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/store.js', 'js/app.js',
+const CACHE = 'superbaby-v2';
+const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/store.js', 'js/sync.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -16,7 +16,18 @@ App (PWA) para acompanhar o crescimento da sua filha, em português, que funcion
 - **Lembretes**: lembretes próprios (com repetição), avisos automáticos de vacinas e consultas, notificações e exportação para o calendário do celular (`.ics`, com aviso 7 dias antes e na véspera).
 - **Backup**: baixar e restaurar todos os dados (Configurações).
 
-Os dados ficam só no aparelho (IndexedDB). Faça backups de vez em quando.
+## Conta compartilhada (Supabase)
+Login simples com **nome do bebê + senha**. Pai, mãe, avós ou babá entram com os mesmos dados e veem tudo
+sincronizado (medidas, fotos, vacinas, exames, lembretes, marcos e atividades). Outras famílias podem criar
+a conta do próprio bebê em "Criar conta".
+
+- O app continua funcionando offline: os dados ficam no aparelho e sincronizam quando houver internet
+  (ao abrir, a cada 20 s e logo após cada alteração).
+- Cada registro sincroniza separado, então duas pessoas podem editar ao mesmo tempo.
+- Banco: projeto `Claude_Projects`, tabelas `superbaby_*` (esquema em `supabase/schema.sql`). As tabelas não têm
+  acesso direto; tudo passa por funções `superbaby_*` que exigem o token da sessão. Senhas guardadas com bcrypt e
+  bloqueio de 15 min após 8 tentativas erradas.
+- Também dá para usar sem conta ("Usar só neste aparelho"). Faça backups em Configurações.
 
 ## Como usar
 Ele precisa ser servido por HTTP(S) para instalar e funcionar offline. Por exemplo, ative o GitHub Pages

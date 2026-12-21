@@ -1,7 +1,7 @@
 /* SuperBaby — app principal */
 {
   let S = null;          // estado salvo
-  const ui = { tab: 'inicio', growthMetric: 'weight', saudeSeg: 'vacinas', phase: null };
+  const ui = { tab: 'inicio', growthMetric: 'weight', saudeSeg: 'vacinas', phase: null, auth: 'login' };
   const $ = (s, r = document) => r.querySelector(s);
   const view = $('#view');
 
@@ -57,7 +57,17 @@
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600);
   }
-  async function save() { const ok = await Store.save(S); if (!ok) toast('Não foi possível salvar: armazenamento cheio?'); }
+  async function save() {
+    const ok = await Store.save(S);
+    if (!ok) toast('Não foi possível salvar: armazenamento cheio?');
+    Sync.schedule();
+  }
+  const needsLogin = () => !Sync.session() && !S.settings.localOnly;
+  function syncLabel() {
+    if (!Sync.session()) return '';
+    const st = Sync.status.state;
+    return { syncing: 'sincronizando…', ok: 'sincronizado', offline: 'offline', error: 'erro ao sincronizar' }[st] || '';
+  }
 
   /* ---------- fotos ---------- */
   function readPhoto(file, max = 900) {
@@ -215,7 +225,8 @@
   /* ========== TELAS ========== */
   function header() {
     $('#topName').textContent = S.child.name || 'SuperBaby';
-    $('#topAge').textContent = S.child.birth ? ageText() : 'Toque para cadastrar';
+    const sl = syncLabel();
+    $('#topAge').textContent = (needsLogin() ? 'Entre na conta do bebê' : S.child.birth ? ageText() : 'Toque para cadastrar') + (sl ? ' · ' + sl : '');
     const a = $('#topAvatar');
     a.style.backgroundImage = S.child.photo ? `url('${S.child.photo}')` : '';
     a.textContent = S.child.photo ? '' : initials();
@@ -224,6 +235,7 @@
   function render() {
     header();
     document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === ui.tab ? 'page' : 'false'));
+    if (needsLogin()) { view.innerHTML = loginScreen(); return; }
     if (!S.child.name || !S.child.birth) { view.innerHTML = welcome(); return; }
     view.innerHTML = { inicio, crescimento, saude, atividades, lembretes }[ui.tab]();
     if (ui.tab === 'crescimento') drawChart();
@@ -242,6 +254,56 @@
       <button type="button" class="btn" data-act="profile">Cadastrar minha filha</button>
     </section>`;
   }
+
+  function loginScreen() {
+    const up = ui.auth === 'signup';
+    return `<section class="card welcome" style="text-align:left">
+      <div class="avatar" style="width:84px;height:84px;margin:0 auto 12px;background-color:var(--rose);color:#fff;font-size:36px">S</div>
+      <h1 style="text-align:center">SuperBaby</h1>
+      <p style="text-align:center">Acompanhe o crescimento juntos: entre com o <strong>nome do bebê</strong> e a <strong>senha</strong> da família. Pai, mãe (e quem mais vocês quiserem) usam o mesmo login e veem tudo sincronizado.</p>
+      <div class="seg" role="group" aria-label="Acesso">
+        <button type="button" data-auth="login" aria-pressed="${!up}">Entrar</button>
+        <button type="button" data-auth="signup" aria-pressed="${up}">Criar conta</button>
+      </div>
+      <form id="authForm" style="display:grid;gap:12px">
+        <label>Nome do bebê<input id="aName" name="name" required autocomplete="username" placeholder="Ex.: Alice Souza"></label>
+        <label>Senha<input id="aPass" name="password" type="password" required minlength="${up ? 6 : 1}" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
+        ${up ? '<label>Repita a senha<input id="aPass2" name="password2" type="password" required minlength="6" autocomplete="new-password"></label><p class="note">Use nome e sobrenome se o nome for comum. Combine a senha com quem vai compartilhar. Os dados que já estão neste aparelho vão para a nova conta.</p>' : ''}
+        <p class="note" id="authMsg" role="alert" style="color:var(--red)"></p>
+        <button class="btn block" id="authBtn">${up ? 'Criar conta do bebê' : 'Entrar'}</button>
+      </form>
+      <p style="text-align:center;margin-top:14px"><button type="button" class="btn plain small" data-act="local-only">Usar só neste aparelho, sem conta</button></p>
+    </section>`;
+  }
+
+  async function submitAuth(e) {
+    e.preventDefault();
+    const up = ui.auth === 'signup';
+    const name = $('#aName').value.trim(), pw = $('#aPass').value, msg = $('#authMsg'), btn = $('#authBtn');
+    msg.textContent = '';
+    if (up && pw !== $('#aPass2').value) { msg.textContent = 'As senhas não conferem'; return; }
+    if (!up && S.child.name && !name.toLowerCase().startsWith(S.child.name.trim().toLowerCase()) &&
+      !confirm(`Este aparelho tem dados de ${S.child.name}. Se a conta "${name}" já tiver dados, eles vão substituir os deste aparelho. Continuar?`)) return;
+    btn.disabled = true; btn.textContent = up ? 'Criando…' : 'Entrando…';
+    try {
+      if (up) {
+        if (!S.child.name) { S.child.name = name.split(' ')[0]; }
+        await Store.save(S);
+        await Sync.signup(name, pw);
+        toast('Conta criada! Compartilhe o nome e a senha com quem vai acompanhar junto.');
+      } else {
+        const r = await Sync.login(name, pw);
+        toast(r.hadData ? `Bem-vindo(a)! Dados de ${r.name} carregados.` : 'Conta conectada');
+      }
+      S.settings.localOnly = false; await Store.save(S);
+      render();
+      if (!S.child.birth) profileForm();
+    } catch (err) {
+      msg.textContent = err.message || 'Não foi possível entrar';
+      btn.disabled = false; btn.textContent = up ? 'Criar conta do bebê' : 'Entrar';
+    }
+  }
+  document.addEventListener('submit', (e) => { if (e.target.id === 'authForm') submitAuth(e); });
 
   function inicio() {
     const p = currentPhase(), pr = phaseProgress(p);
@@ -721,6 +783,17 @@
     modal(`
       <h2>Configurações</h2>
       <button class="btn ghost block" value="profile" formnovalidate>Editar perfil</button>
+      <h3>Conta compartilhada</h3>
+      ${Sync.session() ? `
+        <p>Conectado como <strong>${esc(Sync.session().name)}</strong> · <span class="tag ${Sync.status.state === 'ok' ? 'ok' : Sync.status.state === 'error' ? 'late' : ''}">${esc(syncLabel() || 'aguardando')}</span>
+        ${Sync.status.at ? `<br><small>Última sincronização: ${Sync.status.at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small>` : ''}
+        ${Sync.status.state === 'error' ? `<br><small style="color:var(--red)">${esc(Sync.status.msg)}</small>` : ''}</p>
+        <p class="muted">Para compartilhar, passe o <strong>nome do bebê</strong> e a <strong>senha</strong> para sua esposa (ou avós, babá…): no aparelho dela, é só entrar com os mesmos dados.</p>
+        <div class="row"><button class="btn ghost small" value="sync" formnovalidate>Sincronizar agora</button>
+        <button class="btn ghost small" value="password" formnovalidate>Trocar senha</button>
+        <button class="btn danger small" value="logout" formnovalidate>Sair da conta</button></div>` : `
+        <p class="muted">Este aparelho está sem conta: os dados não são compartilhados. Crie uma conta com o nome do bebê e uma senha para acompanhar junto com outras pessoas.</p>
+        <button class="btn block" value="login" formnovalidate>Entrar ou criar conta</button>`}
       <h3>Backup</h3>
       <p class="muted">Os dados (${(size / 1048576).toFixed(1)} MB, com fotos) ficam só neste aparelho. Salve um backup de vez em quando — por exemplo no Google Drive ou e-mail — para não perder nada se trocar de celular.</p>
       <button class="btn block" value="export" formnovalidate>Baixar backup</button>
@@ -730,10 +803,18 @@
       <div class="actions"><button class="btn danger" value="wipe" formnovalidate>Apagar tudo</button><button class="btn" value="cancel" formnovalidate>Fechar</button></div>`,
     async (d, action) => {
       if (action === 'profile') { setTimeout(profileForm, 0); return; }
+      if (action === 'sync') { await Sync.run(); setTimeout(settingsForm, 0); toast(Sync.status.state === 'ok' ? 'Sincronizado' : Sync.status.msg); return; }
+      if (action === 'password') { setTimeout(passwordForm, 0); return; }
+      if (action === 'logout') {
+        if (!confirm('Sair da conta neste aparelho? Os dados continuam salvos aqui, mas deixam de sincronizar.')) return true;
+        await Sync.logout(); S.settings.localOnly = false; await Store.save(S); render(); toast('Você saiu da conta'); return;
+      }
+      if (action === 'login') { S.settings.localOnly = false; await Store.save(S); render(); return; }
       if (action === 'export') { download(`superbaby-backup-${today()}.json`, JSON.stringify(S), 'application/json'); toast('Backup baixado'); return true; }
       if (action === 'wipe') {
-        if (!confirm('Apagar todos os dados deste aparelho? Isso não pode ser desfeito.')) return true;
-        S = Store.empty(); await save(); render(); toast('Dados apagados'); return;
+        if (!confirm(Sync.session() ? 'Sair da conta e apagar os dados deste aparelho? Os dados da conta continuam salvos na nuvem.' : 'Apagar todos os dados deste aparelho? Isso não pode ser desfeito.')) return true;
+        if (Sync.session()) await Sync.logout();
+        S = Store.empty(); await Store.save(S); await Store.set('photos', {}); render(); toast('Dados apagados'); return;
       }
     });
     $('#impFile').addEventListener('change', async (e) => {
@@ -741,9 +822,24 @@
       try {
         const data = JSON.parse(await f.text());
         if (!data.child) throw new Error('arquivo inválido');
-        if (!confirm(`Restaurar o backup de ${data.child.name || 'sem nome'}? Os dados atuais serão substituídos.`)) return;
-        S = Store.merge(data); await save(); closeModal(); render(); toast('Backup restaurado');
+        if (!confirm(`Restaurar o backup de ${data.child.name || 'sem nome'}? Os dados atuais serão substituídos${Sync.session() ? ' — também na conta compartilhada' : ''}.`)) return;
+        const keep = S.settings; S = Store.merge(data); S.settings = keep; await save(); closeModal(); render(); toast('Backup restaurado');
       } catch (err) { toast('Não foi possível ler este arquivo'); }
+    });
+  }
+
+  function passwordForm() {
+    modal(`
+      <h2>Trocar senha</h2>
+      <p class="muted">A nova senha vale para todos que usam a conta de ${esc(Sync.session()?.name || '')}. Os aparelhos já conectados continuam conectados.</p>
+      <label>Senha atual<input type="password" name="old" id="pwOld" required autocomplete="current-password"></label>
+      <label>Nova senha<input type="password" name="new1" id="pwNew" required minlength="6" autocomplete="new-password"></label>
+      <label>Repita a nova senha<input type="password" name="new2" id="pwNew2" required minlength="6" autocomplete="new-password"></label>
+      <div class="actions"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn" value="ok">Trocar</button></div>`,
+    async (d) => {
+      if (d.new1 !== d.new2) { toast('As senhas não conferem'); return true; }
+      try { await Sync.changePassword(d.old, d.new1); toast('Senha alterada'); }
+      catch (e) { toast(e.message); return true; }
     });
   }
 
@@ -867,12 +963,14 @@
     if (t.dataset.go) return go(t.dataset.go);
     if (t.dataset.metric) { ui.growthMetric = t.dataset.metric; return render(); }
     if (t.dataset.seg) { ui.saudeSeg = t.dataset.seg; return render(); }
+    if (t.dataset.auth) { ui.auth = t.dataset.auth; return render(); }
     if (t.dataset.phase && !t.dataset.act) {
       ui.phase = t.dataset.phase; const x = window.scrollX, sc = $('#phaseChips').scrollLeft; render();
       $('#phaseChips').scrollLeft = sc; window.scrollTo(x, 0); return;
     }
     const a = t.dataset.act; if (!a) return;
     if (a === 'profile') return profileForm();
+    if (a === 'local-only') { S.settings.localOnly = true; await Store.save(S); render(); if (!S.child.name) profileForm(); return; }
     if (a === 'growth') return growthForm(t.dataset.id);
     if (a === 'vac') return vaccineForm(t.dataset.id);
     if (a === 'custom-vac') return customVaccineForm();
@@ -917,7 +1015,7 @@
       return downloadIcs(ev, 'superbaby-agenda.ics');
     }
   });
-  $('#who').addEventListener('click', profileForm);
+  $('#who').addEventListener('click', () => { if (!needsLogin()) profileForm(); });
   $('#settingsBtn').addEventListener('click', settingsForm);
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['inicio', 'crescimento', 'saude', 'atividades', 'lembretes'].includes(h)) { ui.tab = h; render(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkReminders(); render(); } });
@@ -927,8 +1025,13 @@
     S = await Store.load();
     const h = location.hash.slice(1);
     if (['inicio', 'crescimento', 'saude', 'atividades', 'lembretes'].includes(h)) ui.tab = h;
+    await Sync.init({
+      getState: () => S,
+      setState: async (part) => { Object.assign(S, part); await Store.save(S); if (!dlg.open) render(); else header(); },
+      onStatus: (st) => { if (st.state === 'expired') { toast('Sessão expirada: entre novamente'); render(); } else header(); },
+    });
     render();
-    if (!S.child.name) profileForm();
+    if (!needsLogin() && !S.child.name) profileForm();
     checkReminders();
     setInterval(checkReminders, 30000);
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

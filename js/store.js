@@ -27,23 +27,23 @@ const Store = (() => {
     });
   }
 
-  function idbGet() {
+  function idbGet(key = KEY) {
     return new Promise((res) => {
       if (!db) return res(null);
       try {
-        const q = db.transaction(OS).objectStore(OS).get(KEY);
+        const q = db.transaction(OS).objectStore(OS).get(key);
         q.onsuccess = () => res(q.result || null);
         q.onerror = () => res(null);
       } catch (e) { res(null); }
     });
   }
 
-  function idbSet(v) {
+  function idbSet(v, key = KEY) {
     return new Promise((res) => {
       if (!db) return res(false);
       try {
         const tx = db.transaction(OS, 'readwrite');
-        tx.objectStore(OS).put(v, KEY);
+        tx.objectStore(OS).put(v, key);
         tx.oncomplete = () => res(true);
         tx.onerror = () => res(false);
       } catch (e) { res(false); }
@@ -78,5 +78,16 @@ const Store = (() => {
     return true;
   }
 
-  return { load, save, empty, merge };
+  // Valores auxiliares (sincronização, cache de fotos)
+  async function get(key) {
+    const v = await idbGet(key);
+    if (v != null) return v;
+    try { return JSON.parse(localStorage.getItem('superbaby.' + key) || 'null'); } catch (e) { return null; }
+  }
+  async function set(key, v) {
+    if (await idbSet(v, key)) return true;
+    try { localStorage.setItem('superbaby.' + key, JSON.stringify(v)); return true; } catch (e) { return false; }
+  }
+
+  return { load, save, empty, merge, get, set };
 })();
